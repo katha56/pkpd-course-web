@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PK/PD Bike Course</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PK/PD Bike">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg">
+<style>
+:root {
+  --bg: #f4f6f3; --panel: #ffffff; --fg: #17201b; --muted: #5d6a62; --line: #d8dfd9;
+  --accent: #1f7a55; --accent-ink: #ffffff; --soft: #e3f0e8; --warn: #9a4b14;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1512; --panel: #18211c; --fg: #e8efe9; --muted: #9aa89f; --line: #2a362f;
+    --accent: #4cc38a; --accent-ink: #06130c; --soft: #1d2f25; --warn: #f0a46a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1512; --panel: #18211c; --fg: #e8efe9; --muted: #9aa89f; --line: #2a362f;
+  --accent: #4cc38a; --accent-ink: #06130c; --soft: #1d2f25; --warn: #f0a46a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 48px; display: grid; gap: 20px; }
+h1 { font-size: 1.35rem; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+button, .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 10px; padding: 10px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; }
+input[type=password], input[type=text] { font: inherit; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+.controls button { padding: 16px 8px; font-size: 1.05rem; }
+.controls .play { font-size: 1.3rem; }
+.bar { display: grid; gap: 4px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--muted); }
+.speed button.on { background: var(--soft); border-color: var(--accent); }
+ol.days { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ol.days button { width: 100%; justify-content: space-between; text-align: left; padding: 12px; }
+ol.days button.current { border-color: var(--accent); background: var(--soft); }
+.dnum { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.2em; }
+.dtitle { flex: 1; min-width: 0; }
+.dmeta { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tick { color: var(--accent); }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; }
+.err { color: var(--warn); }
+.kit li { margin: 4px 0; }
+.kit button { padding: 6px 10px; font-size: .9rem; }
+details summary { cursor: pointer; font-weight: 600; }
+ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+code, .say { background: var(--soft); border-radius: 6px; padding: 2px 6px; }
+.say { display: block; padding: 10px; font-style: italic; }
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <div class="eyebrow">PK/PD course</div>
+    <h1>Bike episodes</h1>
+  </header>
+
+  <section class="panel" id="lock">
+    <h2>Unlock</h2>
+    <p class="muted" style="margin:0">Enter your app passphrase once on this device.</p>
+    <form id="unlockForm" class="row">
+      <input id="pass" type="password" autocomplete="current-password" placeholder="Passphrase" aria-label="Passphrase">
+      <button class="primary" type="submit">Unlock</button>
+    </form>
+    <div class="status" id="lockStatus"></div>
+  </section>
+
+  <section class="panel" id="player" hidden>
+    <div>
+      <div class="eyebrow" id="nowDay"></div>
+      <h2 id="nowTitle" style="margin:0"></h2>
+    </div>
+    <audio id="audio" preload="none"></audio>
+    <div class="bar">
+      <input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="Position">
+      <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+    </div>
+    <div class="controls">
+      <button id="back" aria-label="Back 15 seconds">−15 s</button>
+      <button id="play" class="primary play" aria-label="Play">Play</button>
+      <button id="fwd" aria-label="Forward 30 seconds">+30 s</button>
+    </div>
+    <div class="row speed" id="speed">
+      <span class="muted">Speed</span>
+      <button data-r="1">1×</button><button data-r="1.15">1.15×</button><button data-r="1.3">1.3×</button>
+    </div>
+    <div class="row">
+      <button id="prev">‹ Previous day</button>
+      <button id="next">Next day ›</button>
+      <button id="done">Mark done</button>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="panel" id="talk" hidden>
+    <h2>Talk it through by voice</h2>
+    <p style="margin:0">After the episode, open the <strong>Claude app</strong>, go to your tutor project and tap the voice button. Then say, for example:</p>
+    <span class="say" id="opener"></span>
+    <button id="copyOpener">Copy this line</button>
+    <details>
+      <summary>Which project on which device</summary>
+      <ol class="steps">
+        <li><strong>Personal iPhone:</strong> personal Claude account → project <em>Bike tutor</em>.</li>
+        <li><strong>Work iPhone / work PC:</strong> work Claude account → project <em>PK/PD course</em>. Keep its files current with the tutor kit below.</li>
+        <li>Voice mode keeps talking with the screen locked; use earphones or a bone-conduction headset on the bike.</li>
+      </ol>
+    </details>
+    <details class="kit">
+      <summary>Tutor kit: files for the Claude project</summary>
+      <p class="muted">Upload these to the project's files (replace the old <code>Course units.json</code>), and paste the instructions into the project instructions once.</p>
+      <div class="row"><button id="copyInstr">Copy project instructions</button></div>
+      <ul id="kitList"></ul>
+    </details>
+  </section>
+
+  <section class="panel" id="list" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">All days</h2>
+      <span class="muted" id="updated"></span>
+    </div>
+    <ol class="days" id="days"></ol>
+    <div class="row">
+      <button id="offline">Save the next 3 days for offline</button>
+      <button id="forget">Forget passphrase on this device</button>
+    </div>
+    <div class="status" id="offStatus"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const SALT = '9Cr0E9sDQJL68uGLYtCAGw==', ITER = 310000;
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('pk.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('pk.' + k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem('pk.' + k); } catch {} },
+  };
+  const b64 = { from: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+                to: a => btoa(String.fromCharCode(...new Uint8Array(a))) };
+  let key = null, man = null, cur = null, urls = {};
+  const audio = $('audio');
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  async function derive(pass) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64.from(SALT), iterations: ITER },
+      base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+  }
+  async function open(name) {
+    const r = await fetch('d/' + name, { cache: name === 'manifest.bin' ? 'no-cache' : 'default' });
+    if (!r.ok) throw new Error('fetch ' + r.status);
+    const buf = new Uint8Array(await r.arrayBuffer());
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+  }
+
+  async function unlock(k) {
+    key = k;
+    man = JSON.parse(new TextDecoder().decode(await open('manifest.bin')));
+    $('lock').hidden = true;
+    ['player', 'talk', 'list'].forEach(id => $(id).hidden = false);
+    $('updated').textContent = 'updated ' + man.updated;
+    renderKit();
+    const doneSet = new Set(store.get('done', []));
+    const last = store.get('day', null);
+    const first = man.days.find(d => !doneSet.has(d.n));
+    select(man.days.find(d => d.n === last) || first || man.days[man.days.length - 1], false);
+  }
+
+  $('unlockForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('lockStatus').textContent = 'Unlocking…';
+    $('lockStatus').className = 'status';
+    try {
+      const k = await derive($('pass').value.trim());
+      await unlock(k);
+      store.set('key', b64.to(await crypto.subtle.exportKey('raw', k)));
+    } catch (err) {
+      key = null;
+      $('lockStatus').textContent = navigator.onLine === false ? 'You are offline; connect once to unlock.' : 'That passphrase did not work.';
+      $('lockStatus').className = 'status err';
+    }
+  });
+
+  (async () => {
+    const saved = store.get('key', null);
+    if (!saved) return;
+    try {
+      await unlock(await crypto.subtle.importKey('raw', b64.from(saved), 'AES-GCM', true, ['decrypt']));
+    } catch { $('lockStatus').textContent = 'Could not open the course list. Check the connection, or enter the passphrase again.'; }
+  })();
+
+  $('forget').onclick = () => { store.del('key'); location.reload(); };
+
+  const fmt = s => { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60);
+    return m + ':' + String(s % 60).padStart(2, '0'); };
+
+  function renderDays() {
+    const doneSet = new Set(store.get('done', []));
+    const ol = $('days'); ol.textContent = '';
+    for (const d of man.days) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      if (cur && d.n === cur.n) b.className = 'current';
+      b.innerHTML = '<span class="dnum"></span><span class="dtitle"></span><span class="dmeta"></span>';
+      b.children[0].textContent = 'Day ' + d.n;
+      b.children[1].textContent = d.title;
+      b.children[2].textContent = (doneSet.has(d.n) ? '✓ ' : '') + (d.secs ? Math.round(d.secs / 60) + ' min' : '');
+      if (doneSet.has(d.n)) b.children[2].classList.add('tick');
+      b.onclick = () => { select(d, true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      li.appendChild(b); ol.appendChild(li);
+    }
+  }
+
+  async function load(d) {
+    if (urls[d.id]) return urls[d.id];
+    $('status').textContent = 'Loading episode (' + (d.size / 1e6).toFixed(0) + ' MB)…';
+    const bytes = await open(d.id + '.bin');
+    urls[d.id] = URL.createObjectURL(new Blob([bytes], { type: 'audio/mp4' }));
+    $('status').textContent = '';
+    return urls[d.id];
+  }
+
+  async function select(d, autoplay) {
+    cur = d; store.set('day', d.n);
+    $('nowDay').textContent = 'Day ' + d.n + (d.secs ? ' · ' + Math.round(d.secs / 60) + ' min' : '');
+    $('nowTitle').textContent = d.title;
+    $('opener').textContent = '“Day ' + d.n + '. I’m on the bike. Quiz me out loud, one question at a time, and wait for my answer.”';
+    $('done').textContent = new Set(store.get('done', [])).has(d.n) ? 'Done ✓' : 'Mark done';
+    $('tDur').textContent = fmt(d.secs); $('tCur').textContent = fmt(store.get('pos.' + d.n, 0));
+    $('seek').value = d.secs ? 100 * store.get('pos.' + d.n, 0) / d.secs : 0;
+    audio.pause(); audio.removeAttribute('src');
+    renderDays();
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata =
+      new MediaMetadata({ title: 'Day ' + d.n + ' – ' + d.title, artist: 'PK/PD course', album: 'Bike episodes' });
+    if (autoplay) play();
+  }
+
+  let starting = null;               // one start at a time: a second tap while decrypting is ignored
+  function play() { return starting || (starting = start().finally(() => starting = null)); }
+  async function start() {
+    if (!cur) return;
+    try {
+      if (!audio.src) {
+        const d = cur;
+        const u = await load(d);
+        if (cur !== d) return;
+        audio.src = u;
+        audio.playbackRate = store.get('rate', 1);
+        audio.currentTime = store.get('pos.' + d.n, 0);
+      }
+      await audio.play();
+    } catch (err) {
+      $('status').textContent = 'Could not play: ' + (navigator.onLine === false ? 'offline and not saved yet.' : err.message);
+      $('status').className = 'status err';
+    }
+  }
+
+  $('play').onclick = () => audio.paused ? play() : audio.pause();
+  audio.onplay = () => { $('play').textContent = 'Pause'; $('status').className = 'status'; };
+  audio.onpause = () => { $('play').textContent = 'Play'; };
+  const jump = s => { if (audio.src) audio.currentTime = Math.max(0, Math.min(audio.duration || 1e9, audio.currentTime + s)); };
+  $('back').onclick = () => jump(-15);
+  $('fwd').onclick = () => jump(30);
+  let lastSave = 0;
+  audio.ontimeupdate = () => {
+    const t = audio.currentTime, D = audio.duration || cur.secs;
+    $('tCur').textContent = fmt(t); $('tDur').textContent = fmt(D);
+    if (!seeking) $('seek').value = D ? 100 * t / D : 0;
+    if (Date.now() - lastSave > 3000) { store.set('pos.' + cur.n, t); lastSave = Date.now(); }
+  };
+  audio.onended = () => {
+    store.set('pos.' + cur.n, 0); markDone(true);
+    $('status').textContent = 'Episode finished. Time to talk it through: see below.';
+  };
+  let seeking = false;
+  $('seek').oninput = () => { seeking = true; const D = audio.duration || cur.secs; $('tCur').textContent = fmt(D * $('seek').value / 100); };
+  $('seek').onchange = () => {
+    seeking = false; const D = audio.duration || cur.secs; const t = D * $('seek').value / 100;
+    if (audio.src) audio.currentTime = t; else store.set('pos.' + cur.n, t);
+  };
+
+  function markDone(on) {
+    const s = new Set(store.get('done', []));
+    on ? s.add(cur.n) : s.delete(cur.n);
+    store.set('done', [...s]);
+    $('done').textContent = on ? 'Done ✓' : 'Mark done';
+    renderDays();
+  }
+  $('done').onclick = () => markDone(!new Set(store.get('done', [])).has(cur.n));
+  const step = k => { const i = man.days.indexOf(cur) + k; if (man.days[i]) select(man.days[i], false); };
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
+
+  function setRate(r) {
+    store.set('rate', r); audio.playbackRate = r;
+    for (const b of $('speed').querySelectorAll('button')) b.classList.toggle('on', +b.dataset.r === r);
+  }
+  $('speed').onclick = e => { if (e.target.dataset.r) setRate(+e.target.dataset.r); };
+  setRate(store.get('rate', 1));
+
+  if ('mediaSession' in navigator) {
+    const ms = navigator.mediaSession;
+    const h = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
+    h('play', play); h('pause', () => audio.pause());
+    h('seekbackward', () => jump(-15)); h('seekforward', () => jump(30));
+    h('previoustrack', () => jump(-15)); h('nexttrack', () => jump(30));
+  }
+
+  async function copy(text, btn) {
+    const old = btn.textContent;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+    catch { prompt('Copy this:', text); }
+    setTimeout(() => btn.textContent = old, 1500);
+  }
+  $('copyOpener').onclick = e => copy($('opener').textContent.replace(/[“”]/g, ''), e.target);
+  $('copyInstr').onclick = e => copy(man.instructions, e.target);
+
+  function renderKit() {
+    const ul = $('kitList'); ul.textContent = '';
+    for (const f of man.kit) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.textContent = '⬇ ' + f.name;
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          const blob = new Blob([await open(f.id + '.bin')], { type: f.type });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = f.name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        } catch { b.textContent = 'Failed: ' + f.name; }
+        b.disabled = false;
+      };
+      li.appendChild(b); ul.appendChild(li);
+    }
+  }
+
+  $('offline').onclick = async () => {
+    const i = Math.max(0, man.days.indexOf(cur));
+    const next = man.days.slice(i, i + 3);
+    $('offStatus').textContent = 'Saving…';
+    try {
+      for (const d of next) { const r = await fetch('d/' + d.id + '.bin'); if (!r.ok) throw 0; await r.arrayBuffer(); }
+      $('offStatus').textContent = 'Saved for offline: days ' + next.map(d => d.n).join(', ') + '.';
+    } catch { $('offStatus').textContent = 'Saving failed; check the connection.'; }
+  };
+})();
+</script>
+</body>
+</html>
