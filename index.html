@@ -115,10 +115,11 @@ code, .say { background: var(--soft); border-radius: 6px; padding: 2px 6px; }
   </section>
 
   <section class="panel" id="talk" hidden>
-    <h2>Talk it through by voice</h2>
-    <p style="margin:0">After the episode, open the <strong>Claude app</strong>, go to your tutor project and tap the voice button. Then say, for example:</p>
+    <h2>Interactive bike session</h2>
+    <p style="margin:0">Instead of (or after) the recorded episode, let Claude teach today's day by voice. It explains each unit in short chunks, asks the questions, listens to your answer, tells you what was right or missing, and asks whether anything is unclear, so you can ask back as often as you like. Before you set off, open the <strong>Claude app</strong>, go to your tutor project, tap the voice button and say:</p>
     <span class="say" id="opener"></span>
     <button id="copyOpener">Copy this line</button>
+    <p class="muted" style="margin:0">While riding you can say “repeat”, “slower”, “simpler”, “give me an example”, “skip”, “next unit” or “stop”. After “stop”, resume later with “continue Day N”.</p>
     <details>
       <summary>Which project on which device</summary>
       <ol class="steps">
@@ -129,7 +130,7 @@ code, .say { background: var(--soft); border-radius: 6px; padding: 2px 6px; }
     </details>
     <details class="kit">
       <summary>Tutor kit: files for the Claude project</summary>
-      <p class="muted">Upload these to the project's files (replace the old <code>Course units.json</code>), and paste the instructions into the project instructions once.</p>
+      <p class="muted">Upload these to the project's files (replace the old <code>Course units.json</code>), and replace the project instructions with the copied text. Both changed on 9 December 2026 for the interactive bike session.</p>
       <div class="row"><button id="copyInstr">Copy project instructions</button></div>
       <ul id="kitList"></ul>
     </details>
@@ -247,7 +248,7 @@ code, .say { background: var(--soft); border-radius: 6px; padding: 2px 6px; }
     cur = d; store.set('day', d.n);
     $('nowDay').textContent = 'Day ' + d.n + (d.secs ? ' · ' + Math.round(d.secs / 60) + ' min' : '');
     $('nowTitle').textContent = d.title;
-    $('opener').textContent = '“Day ' + d.n + '. I’m on the bike. Quiz me out loud, one question at a time, and wait for my answer.”';
+    $('opener').textContent = '“Day ' + d.n + ', bike session.”';
     $('done').textContent = new Set(store.get('done', [])).has(d.n) ? 'Done ✓' : 'Mark done';
     $('tDur').textContent = fmt(d.secs); $('tCur').textContent = fmt(store.get('pos.' + d.n, 0));
     $('seek').value = d.secs ? 100 * store.get('pos.' + d.n, 0) / d.secs : 0;
