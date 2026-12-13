@@ -119,7 +119,8 @@ code, .say { background: var(--soft); border-radius: 6px; padding: 2px 6px; }
     <p style="margin:0">Instead of (or after) the recorded episode, let Claude teach today's day by voice. It explains each unit in short chunks, asks the questions, listens to your answer, tells you what was right or missing, and asks whether anything is unclear, so you can ask back as often as you like. Before you set off, open the <strong>Claude app</strong>, go to your tutor project, tap the voice button and say:</p>
     <span class="say" id="opener"></span>
     <button id="copyOpener">Copy this line</button>
-    <p class="muted" style="margin:0">While riding you can say “repeat”, “slower”, “simpler”, “give me an example”, “skip”, “next unit” or “stop”. After “stop”, resume later with “continue Day N”.</p>
+    <p style="margin:0">Already listened to the episode? Say <strong>“Day N, talk it through”</strong>: Claude skips the lecture, asks what was unclear and goes through the questions with you. Stuck on one point at any time? Pause the episode, open voice mode and just ask, for example <strong>“Question about Day N: why doesn't volume change exposure?”</strong> Claude explains it like in a normal chat, as deep as you want.</p>
+    <p class="muted" style="margin:0">While riding you can say “repeat”, “slower”, “simpler”, “deeper”, “give me an example”, “skip”, “next unit” or “stop”. After “stop”, resume later with “continue Day N”.</p>
     <details>
       <summary>Which project on which device</summary>
       <ol class="steps">
@@ -130,7 +131,7 @@ code, .say { background: var(--soft); border-radius: 6px; padding: 2px 6px; }
     </details>
     <details class="kit">
       <summary>Tutor kit: files for the Claude project</summary>
-      <p class="muted">Upload these to the project's files (replace the old <code>Course units.json</code>), and replace the project instructions with the copied text. Both changed on 9 December 2026 for the interactive bike session.</p>
+      <p class="muted">Upload these to the project's files (replace the old <code>Course units.json</code>), and replace the project instructions with the copied text. Both changed on 13 December 2026: the bike talks are now full five-minute lectures, and the instructions add asking back and “talk it through”.</p>
       <div class="row"><button id="copyInstr">Copy project instructions</button></div>
       <ul id="kitList"></ul>
     </details>
