@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PK/PD Course</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PK/PD Course">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg">
+<style>
+:root {
+  --bg: #f4f6f3; --panel: #ffffff; --fg: #17201b; --muted: #5d6a62; --line: #d8dfd9;
+  --accent: #1f7a55; --accent-ink: #ffffff; --soft: #e3f0e8; --warn: #9a4b14;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1512; --panel: #18211c; --fg: #e8efe9; --muted: #9aa89f; --line: #2a362f;
+    --accent: #4cc38a; --accent-ink: #06130c; --soft: #1d2f25; --warn: #f0a46a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1512; --panel: #18211c; --fg: #e8efe9; --muted: #9aa89f; --line: #2a362f;
+  --accent: #4cc38a; --accent-ink: #06130c; --soft: #1d2f25; --warn: #f0a46a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 48px; display: grid; gap: 20px; }
+h1 { font-size: 1.35rem; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+button, .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 10px; padding: 10px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; }
+input[type=password], input[type=text] { font: inherit; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+.controls button { padding: 16px 8px; font-size: 1.05rem; }
+.controls .play { font-size: 1.3rem; }
+.bar { display: grid; gap: 4px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--muted); }
+.speed button.on { background: var(--soft); border-color: var(--accent); }
+ol.days { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ol.days button { width: 100%; justify-content: space-between; text-align: left; padding: 12px; }
+ol.days button.current { border-color: var(--accent); background: var(--soft); }
+.dnum { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.2em; }
+.dtitle { flex: 1; min-width: 0; }
+.dmeta { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tick { color: var(--accent); }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; }
+.err { color: var(--warn); }
+.kit li { margin: 4px 0; }
+.kit button { padding: 6px 10px; font-size: .9rem; }
+details summary { cursor: pointer; font-weight: 600; }
+ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+code, .say { background: var(--soft); border-radius: 6px; padding: 2px 6px; }
+.say { display: block; padding: 10px; font-style: italic; }
+nav.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--bg); padding: 8px 0; }
+nav.tabs button { padding: 10px 4px; font-size: .95rem; }
+nav.tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.unit { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.unit:first-of-type { border-top: 0; padding-top: 0; }
+.unit p { margin: 0; }
+.formula { font-family: ui-monospace, Menlo, monospace; font-size: .9rem; background: var(--soft); border-radius: 8px; padding: 10px; overflow-wrap: anywhere; }
+.q { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+.q .qt { font-weight: 600; }
+.q .ans { border-left: 3px solid var(--accent); padding-left: 10px; }
+.q .row button, .q .row a { padding: 8px 12px; font-size: .9rem; }
+.q button.ok.on { background: var(--soft); border-color: var(--accent); }
+.q button.again.on { border-color: var(--warn); color: var(--warn); }
+a.btn { color: var(--accent); }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ul.plain button { width: 100%; justify-content: flex-start; text-align: left; }
+#reader { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto 1fr; padding-top: env(safe-area-inset-top, 0px); }
+#reader .bar2 { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+#reader .bar2 span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#reader iframe { border: 0; width: 100%; height: 100%; background: #fff; }
+.sync-ok { color: var(--accent); }
+.note { display: grid; gap: 6px; }
+.note textarea { font: inherit; width: 100%; min-height: 7em; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.saved { white-space: pre-wrap; background: var(--soft); border-radius: 8px; padding: 10px; font-size: .95rem; }
+.saved .muted { font-size: .8rem; margin-bottom: 4px; }
+.saved .row { margin-top: 6px; }
+.saved .row button { padding: 4px 10px; font-size: .85rem; }
+ul.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+ul.notes li { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 6px; }
+ul.notes .nq { font-weight: 600; }
+ul.notes .nt { white-space: pre-wrap; font-size: .95rem; }
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <div class="eyebrow">PK/PD course</div>
+    <h1 id="headTitle">Your training</h1>
+  </header>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-t="today" class="on">Today</button><button data-t="listen">Listen</button><button data-t="lessons">Lessons</button><button data-t="progress">Progress</button>
+  </nav>
+
+  <section class="panel" id="today" hidden>
+    <div class="row" style="justify-content:space-between">
+      <div><div class="eyebrow" id="tDay"></div><h2 id="tTitle" style="margin:0"></h2></div>
+    </div>
+    <div class="row"><button id="tPrev">‹ Previous day</button><button id="tNext">Next day ›</button><button id="tDone">Mark done</button></div>
+    <div id="units"></div>
+    <div class="status" id="tStatus"></div>
+  </section>
+
+  <section class="panel" id="lessons" hidden>
+    <h2>Lessons</h2>
+    <p class="muted" style="margin:0">The full lessons with their calculators. Under every answer there is an <strong>Ask why</strong> box that opens Claude with the question already filled in.</p>
+    <ul class="plain" id="lessonList"></ul>
+    <div class="status" id="lStatus"></div>
+  </section>
+
+  <section class="panel" id="revisit" hidden>
+    <h2>Questions to revisit</h2>
+    <p class="muted" style="margin:0" id="revCount"></p>
+    <ul class="plain" id="revList"></ul>
+  </section>
+
+  <section class="panel" id="asked" hidden>
+    <h2>Your questions to Claude</h2>
+    <p class="muted" style="margin:0" id="askedCount"></p>
+    <ul class="notes" id="askedList"></ul>
+  </section>
+
+  <section class="panel" id="syncPanel" hidden>
+    <h2>Sync between your devices</h2>
+    <p class="muted" style="margin:0" id="syncStatus">Not connected: progress stays on this device.</p>
+    <details id="syncSetup">
+      <summary>Connect this device</summary>
+      <ol class="steps">
+        <li>Once, on any device: on github.com go to <em>Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)</em>. Name it “PK/PD course sync”, set expiration to “No expiration” (or a year), tick only the <strong>gist</strong> scope, and generate. Keep the token in your password manager.</li>
+        <li>On each device (both phones, work PC): paste the token here and tap Connect. Your progress is stored in one secret gist in your GitHub account; it holds only day numbers, positions and which questions you marked.</li>
+      </ol>
+      <form id="syncForm" class="row">
+        <input id="ghTok" type="password" autocomplete="off" placeholder="GitHub token (gist scope only)" aria-label="GitHub token">
+        <button class="primary" type="submit">Connect</button>
+      </form>
+    </details>
+    <div class="row"><button id="syncNow" hidden>Sync now</button><button id="syncOff" hidden>Disconnect this device</button></div>
+  </section>
+
+  <section class="panel" id="lock">
+    <h2>Unlock</h2>
+    <p class="muted" style="margin:0">Enter your app passphrase once on this device.</p>
+    <form id="unlockForm" class="row" method="post" action="#">
+      <input id="user" type="text" name="username" autocomplete="username" value="PK/PD Course" readonly aria-label="Account" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" tabindex="-1">
+      <input id="pass" type="password" name="password" autocomplete="current-password" placeholder="Passphrase" aria-label="Passphrase">
+      <button class="primary" type="submit">Unlock</button>
+    </form>
+    <div class="status" id="lockStatus"></div>
+  </section>
+
+  <section class="panel" id="player" hidden>
+    <div>
+      <div class="eyebrow" id="nowDay"></div>
+      <h2 id="nowTitle" style="margin:0"></h2>
+    </div>
+    <audio id="audio" preload="none"></audio>
+    <div class="bar">
+      <input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="Position">
+      <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+    </div>
+    <div class="controls">
+      <button id="back" aria-label="Back 15 seconds">−15 s</button>
+      <button id="play" class="primary play" aria-label="Play">Play</button>
+      <button id="fwd" aria-label="Forward 30 seconds">+30 s</button>
+    </div>
+    <div class="row speed" id="speed">
+      <span class="muted">Speed</span>
+      <button data-r="1">1×</button><button data-r="1.15">1.15×</button><button data-r="1.3">1.3×</button>
+    </div>
+    <div class="row">
+      <button id="prev">‹ Previous day</button>
+      <button id="next">Next day ›</button>
+      <button id="done">Mark done</button>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="panel" id="talk" hidden>
+    <h2>Hands-free bike tutor (Claude voice)</h2>
+    <p style="margin:0">For the ride, let Claude be your tutor by voice. It works with the screen locked and you never need to touch the phone. Before you set off: open the <strong>Claude app</strong>, go to your tutor project, tap the <strong>voice</strong> button, put the phone away and say:</p>
+    <span class="say" id="opener"></span>
+    <button id="copyOpener">Copy this line</button>
+    <ul class="steps" style="margin:0;padding-left:1.2em">
+      <li><strong>“Day N, read it to me”</strong>: Claude reads the day's lecture paragraph by paragraph. <strong>“Day N, bike session”</strong>: it explains in its own words instead.</li>
+      <li><strong>Interrupt any time</strong> just by talking, or say <strong>“stop”</strong> or <strong>“wait”</strong>: Claude stops, says “Yes?” and listens to your question. Afterwards it tells you where you were and goes on.</li>
+      <li><strong>Questions:</strong> Claude asks, you answer aloud, it tells you what was right or missing, and you can discuss it as long as you like.</li>
+      <li>Also: “repeat”, “go back”, “slower”, “simpler”, “deeper”, “example”, “skip”, “next unit”, “where were we”. <strong>“End session”</strong> finishes; resume another time with “continue Day N”.</li>
+      <li>Already heard the recorded episode? Say <strong>“Day N, talk it through”</strong>.</li>
+    </ul>
+    <p style="margin:0"><strong>After the ride:</strong> in the same Claude chat, type <code>session log</code>. Claude writes out your answers with its feedback. Copy that and paste it below: it is saved here and on all your devices.</p>
+    <details id="logAdd">
+      <summary>Paste a session log</summary>
+      <textarea id="logText" style="font:inherit;width:100%;min-height:8em;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg)" placeholder="BIKE SESSION LOG · Day N · …"></textarea>
+      <div class="row"><button class="primary" id="logSave">Save</button></div>
+    </details>
+    <h3 style="margin:4px 0 0">Your bike sessions</h3>
+    <p class="muted" style="margin:0" id="logCount"></p>
+    <ul class="notes" id="logList"></ul>
+    <details>
+      <summary>Which project on which device</summary>
+      <ol class="steps">
+        <li><strong>Personal iPhone:</strong> personal Claude account → project <em>Bike tutor</em>.</li>
+        <li><strong>Work iPhone / work PC:</strong> work Claude account → project <em>PK/PD course</em>. Keep its files current with the tutor kit below.</li>
+        <li>Voice mode keeps talking with the screen locked; use earphones or a bone-conduction headset on the bike.</li>
+      </ol>
+    </details>
+    <details class="kit">
+      <summary>Tutor kit: files for the Claude project</summary>
+      <p class="muted">Upload these to the project's files (replace the old <code>Course units.json</code>), and replace the project instructions with the copied text. The instructions changed on 22 December 2026: hands-free control (“read it to me”, “stop” to ask, “end session”) and the typed “session log”. Replace them in both projects.</p>
+      <div class="row"><button id="copyInstr">Copy project instructions</button></div>
+      <ul id="kitList"></ul>
+    </details>
+  </section>
+
+  <section class="panel" id="list" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">All days</h2>
+      <span class="muted" id="updated"></span>
+    </div>
+    <ol class="days" id="days"></ol>
+    <div class="row">
+      <button id="offline">Save the next 3 days for offline</button>
+      <button id="forget">Forget passphrase on this device</button>
+    </div>
+    <div class="status" id="offStatus"></div>
+  </section>
+</main>
+<div id="reader" hidden><div class="bar2"><button id="rClose">‹ Back</button><span id="rTitle"></span></div><iframe id="rFrame" title="Lesson"></iframe></div>
+<script>
+(() => {
+  const SALT = '9Cr0E9sDQJL68uGLYtCAGw==', ITER = 310000;
+  const $ = id => document.getElementById(id);
+  // Progress keys that sync between devices carry a timestamp; the newer value wins per key.
+  const SYNCED = k => /^(done\.|pos\.|chk\.|note\.|asked\.|bike\.)/.test(k) || k === 'day' || k === 'rate';
+  let ts = {};
+  try { ts = JSON.parse(localStorage.getItem('pk.ts') || '{}'); } catch {}
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('pk.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v, t) {
+      try {
+        localStorage.setItem('pk.' + k, JSON.stringify(v));
+        if (SYNCED(k)) { ts[k] = t || Date.now(); localStorage.setItem('pk.ts', JSON.stringify(ts)); if (!t) syncSoon(); }
+      } catch {}
+    },
+    del(k) { try { localStorage.removeItem('pk.' + k); } catch {} },
+  };
+  const isDone = n => store.get('done.' + n, false) === true;
+
+  // ---- Sync through one secret gist in her GitHub account (token with gist scope only, per device).
+  const GIST_DESC = 'PK/PD course progress', GIST_FILE = 'pkpd-progress.json';
+  let syncTimer = null, syncing = null;
+  function syncSoon() { if (!store.get('ghToken', null)) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncRun, 20000); }
+  function syncRun() { return syncing || (syncing = doSync().finally(() => { syncing = null; })); }
+  async function gh(p, opts = {}) {
+    const r = await fetch('https://api.github.com' + p, { ...opts, headers: { Authorization: 'Bearer ' + store.get('ghToken', ''),
+      Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
+    if (!r.ok) throw new Error(r.status === 401 ? 'the token was refused' : 'GitHub answered ' + r.status);
+    return r.json();
+  }
+  function localSnap() { const out = {}; for (const k in ts) { const v = store.get(k, undefined); if (v !== undefined) out[k] = { v, t: ts[k] }; } return out; }
+  async function doSync() {
+    if (!store.get('ghToken', null)) return paintSync();
+    try {
+      let id = store.get('gistId', null), remote = {};
+      if (!id) { const list = await gh('/gists?per_page=100'); const g = list.find(g => g.description === GIST_DESC && g.files[GIST_FILE]); if (g) id = g.id; }
+      if (id) {
+        const g = await gh('/gists/' + id), f = g.files[GIST_FILE];
+        let txt = f ? f.content : '{}';
+        if (f && f.truncated) txt = await (await fetch(f.raw_url)).text();
+        remote = (JSON.parse(txt || '{}').data) || {};
+      }
+      let changed = false, push = !id;
+      for (const k in remote) { const r = remote[k]; if (SYNCED(k) && (!ts[k] || r.t > ts[k])) { store.set(k, r.v, r.t); changed = true; } }
+      const mine = localSnap();
+      for (const k in mine) if (!remote[k] || mine[k].t > remote[k].t) push = true;
+      if (push) {
+        const body = { description: GIST_DESC, files: { [GIST_FILE]: { content: JSON.stringify({ v: 1, updated: new Date().toISOString(), data: mine }) } } };
+        if (id) await gh('/gists/' + id, { method: 'PATCH', body: JSON.stringify(body) });
+        else { body.public = false; id = (await gh('/gists', { method: 'POST', body: JSON.stringify(body) })).id; }
+      }
+      store.set('gistId', id); store.set('lastSync', Date.now());
+      if (changed && man) {
+        const d = man.days.find(x => x.n === store.get('day', null));
+        if (d && d !== cur && audio.paused) select(d, false); else { renderDays(); renderToday(); }
+        renderRevisit(); renderAsked(); renderLogs();
+      }
+      paintSync();
+    } catch (e) { paintSync(e.message); }
+  }
+  function paintSync(err) {
+    const on = !!store.get('ghToken', null), last = store.get('lastSync', 0);
+    $('syncStatus').className = err ? 'err' : on ? 'sync-ok' : 'muted';
+    $('syncStatus').textContent = err ? 'Sync failed: ' + err + '. Progress is kept on this device and syncs next time.'
+      : on ? 'Connected. ' + (last ? 'Last synced ' + new Date(last).toLocaleString() + '.' : 'Syncing…')
+      : 'Not connected: progress stays on this device.';
+    $('syncNow').hidden = $('syncOff').hidden = !on; $('syncSetup').hidden = on;
+  }
+  const b64 = { from: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+                to: a => btoa(String.fromCharCode(...new Uint8Array(a))) };
+  let key = null, man = null, cur = null, urls = {};
+  const audio = $('audio');
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  async function derive(pass) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64.from(SALT), iterations: ITER },
+      base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+  }
+  async function open(name) {
+    const r = await fetch('d/' + name, { cache: name === 'manifest.bin' ? 'no-cache' : 'default' });
+    if (!r.ok) throw new Error('fetch ' + r.status);
+    const buf = new Uint8Array(await r.arrayBuffer());
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+  }
+
+  async function unlock(k) {
+    key = k;
+    man = JSON.parse(new TextDecoder().decode(await open('manifest.bin')));
+    $('lock').hidden = true;
+    $('tabs').hidden = false;
+    showTab(store.get('tab', 'today'));
+    renderLessons();
+    $('updated').textContent = 'updated ' + man.updated;
+    renderKit();
+    const last = store.get('day', null);
+    const first = man.days.find(d => !isDone(d.n));
+    select(man.days.find(d => d.n === last) || first || man.days[man.days.length - 1], false);
+    renderRevisit();
+    renderAsked();
+    renderLogs();
+    paintSync();
+    syncRun();
+  }
+
+  $('unlockForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('lockStatus').textContent = 'Unlocking…';
+    $('lockStatus').className = 'status';
+    try {
+      const k = await derive($('pass').value.trim());
+      await unlock(k);
+      store.set('key', b64.to(await crypto.subtle.exportKey('raw', k)));
+    } catch (err) {
+      key = null;
+      $('lockStatus').textContent = navigator.onLine === false ? 'You are offline; connect once to unlock.' : 'That passphrase did not work.';
+      $('lockStatus').className = 'status err';
+    }
+  });
+
+  (async () => {
+    const saved = store.get('key', null);
+    if (!saved) return;
+    try {
+      await unlock(await crypto.subtle.importKey('raw', b64.from(saved), 'AES-GCM', true, ['decrypt']));
+    } catch { $('lockStatus').textContent = 'Could not open the course list. Check the connection, or enter the passphrase again.'; }
+  })();
+
+  $('forget').onclick = () => { store.del('key'); location.reload(); };
+
+  const fmt = s => { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60);
+    return m + ':' + String(s % 60).padStart(2, '0'); };
+
+  function renderDays() {
+    const ol = $('days'); ol.textContent = '';
+    for (const d of man.days) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      if (cur && d.n === cur.n) b.className = 'current';
+      b.innerHTML = '<span class="dnum"></span><span class="dtitle"></span><span class="dmeta"></span>';
+      b.children[0].textContent = 'Day ' + d.n;
+      b.children[1].textContent = d.title;
+      b.children[2].textContent = (isDone(d.n) ? '✓ ' : '') + (d.secs ? Math.round(d.secs / 60) + ' min' : '');
+      if (isDone(d.n)) b.children[2].classList.add('tick');
+      b.onclick = () => { select(d, true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      li.appendChild(b); ol.appendChild(li);
+    }
+  }
+
+  async function load(d) {
+    if (urls[d.id]) return urls[d.id];
+    $('status').textContent = 'Loading episode (' + (d.size / 1e6).toFixed(0) + ' MB)…';
+    const bytes = await open(d.id + '.bin');
+    urls[d.id] = URL.createObjectURL(new Blob([bytes], { type: 'audio/mp4' }));
+    $('status').textContent = '';
+    return urls[d.id];
+  }
+
+  async function select(d, autoplay) {
+    cur = d; store.set('day', d.n);
+    $('nowDay').textContent = 'Day ' + d.n + (d.secs ? ' · ' + Math.round(d.secs / 60) + ' min' : '');
+    $('nowTitle').textContent = d.title;
+    $('opener').textContent = '“Day ' + d.n + ', read it to me.”';
+    $('done').textContent = isDone(d.n) ? 'Done ✓' : 'Mark done';
+    $('tDur').textContent = fmt(d.secs); $('tCur').textContent = fmt(store.get('pos.' + d.n, 0));
+    $('seek').value = d.secs ? 100 * store.get('pos.' + d.n, 0) / d.secs : 0;
+    audio.pause(); audio.removeAttribute('src');
+    renderDays();
+    renderToday();
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata =
+      new MediaMetadata({ title: 'Day ' + d.n + ' – ' + d.title, artist: 'PK/PD course', album: 'Bike episodes' });
+    if (autoplay) play();
+  }
+
+  let starting = null;               // one start at a time: a second tap while decrypting is ignored
+  function play() { return starting || (starting = start().finally(() => starting = null)); }
+  async function start() {
+    if (!cur) return;
+    try {
+      if (!audio.src) {
+        const d = cur;
+        const u = await load(d);
+        if (cur !== d) return;
+        audio.src = u;
+        audio.playbackRate = store.get('rate', 1);
+        audio.currentTime = store.get('pos.' + d.n, 0);
+      }
+      await audio.play();
+    } catch (err) {
+      $('status').textContent = 'Could not play: ' + (navigator.onLine === false ? 'offline and not saved yet.' : err.message);
+      $('status').className = 'status err';
+    }
+  }
+
+  $('play').onclick = () => audio.paused ? play() : audio.pause();
+  audio.onplay = () => { $('play').textContent = 'Pause'; $('status').className = 'status'; };
+  audio.onpause = () => { $('play').textContent = 'Play'; };
+  const jump = s => { if (audio.src) audio.currentTime = Math.max(0, Math.min(audio.duration || 1e9, audio.currentTime + s)); };
+  $('back').onclick = () => jump(-15);
+  $('fwd').onclick = () => jump(30);
+  let lastSave = 0;
+  audio.ontimeupdate = () => {
+    const t = audio.currentTime, D = audio.duration || cur.secs;
+    $('tCur').textContent = fmt(t); $('tDur').textContent = fmt(D);
+    if (!seeking) $('seek').value = D ? 100 * t / D : 0;
+    if (Date.now() - lastSave > 3000) { store.set('pos.' + cur.n, t); lastSave = Date.now(); }
+  };
+  audio.onended = () => {
+    store.set('pos.' + cur.n, 0); markDone(true);
+    $('status').textContent = 'Episode finished. Time to talk it through: see below.';
+  };
+  let seeking = false;
+  $('seek').oninput = () => { seeking = true; const D = audio.duration || cur.secs; $('tCur').textContent = fmt(D * $('seek').value / 100); };
+  $('seek').onchange = () => {
+    seeking = false; const D = audio.duration || cur.secs; const t = D * $('seek').value / 100;
+    if (audio.src) audio.currentTime = t; else store.set('pos.' + cur.n, t);
+  };
+
+  function markDone(on) {
+    store.set('done.' + cur.n, !!on);
+    $('done').textContent = $('tDone').textContent = on ? 'Done ✓' : 'Mark done';
+    renderDays();
+  }
+  $('done').onclick = () => markDone(!isDone(cur.n));
+  const step = k => { const i = man.days.indexOf(cur) + k; if (man.days[i]) select(man.days[i], false); };
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
+
+  function setRate(r) {
+    store.set('rate', r); audio.playbackRate = r;
+    for (const b of $('speed').querySelectorAll('button')) b.classList.toggle('on', +b.dataset.r === r);
+  }
+  $('speed').onclick = e => { if (e.target.dataset.r) setRate(+e.target.dataset.r); };
+  setRate(store.get('rate', 1));
+
+  if ('mediaSession' in navigator) {
+    const ms = navigator.mediaSession;
+    const h = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
+    h('play', play); h('pause', () => audio.pause());
+    h('seekbackward', () => jump(-15)); h('seekforward', () => jump(30));
+    h('previoustrack', () => jump(-15)); h('nexttrack', () => jump(30));
+  }
+
+  async function copy(text, btn) {
+    const old = btn.textContent;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+    catch { prompt('Copy this:', text); }
+    setTimeout(() => btn.textContent = old, 1500);
+  }
+  $('copyOpener').onclick = e => copy($('opener').textContent.replace(/[“”]/g, ''), e.target);
+  $('copyInstr').onclick = e => copy(man.instructions, e.target);
+
+  function renderKit() {
+    const ul = $('kitList'); ul.textContent = '';
+    for (const f of man.kit) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.textContent = '⬇ ' + f.name;
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          const blob = new Blob([await open(f.id + '.bin')], { type: f.type });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = f.name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        } catch { b.textContent = 'Failed: ' + f.name; }
+        b.disabled = false;
+      };
+      li.appendChild(b); ul.appendChild(li);
+    }
+  }
+
+  $('offline').onclick = async () => {
+    const i = Math.max(0, man.days.indexOf(cur));
+    const next = man.days.slice(i, i + 3);
+    $('offStatus').textContent = 'Saving…';
+    try {
+      for (const d of next) { const r = await fetch('d/' + d.id + '.bin'); if (!r.ok) throw 0; await r.arrayBuffer(); }
+      $('offStatus').textContent = 'Saved for offline: days ' + next.map(d => d.n).join(', ') + '.';
+    } catch { $('offStatus').textContent = 'Saving failed; check the connection.'; }
+  };
+  // ---- Tabs
+  const TABS = { today: ['today'], listen: ['player', 'talk'], lessons: ['lessons'], progress: ['asked', 'list', 'revisit', 'syncPanel'] };
+  const ALL = [...new Set(Object.values(TABS).flat())];
+  function showTab(t) {
+    if (!TABS[t]) t = 'today';
+    for (const id of ALL) $(id).hidden = !TABS[t].includes(id);
+    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.t === t);
+    store.set('tab', t); window.scrollTo(0, 0);
+  }
+  $('tabs').onclick = e => { if (e.target.dataset.t) showTab(e.target.dataset.t); };
+
+  // ---- Today: the day's units, with questions, self-rating and Ask Claude
+  const TUTOR = 'You are a patient, expert PK/PD tutor. I am a scientist training to become a drug-project team member for PK, PK/PD and target engagement. Explain WHY the answer below is right: intuition first, then the reasoning step by step, the equation in words if useful, a small worked example with round numbers, and what it means in a real project. Short paragraphs, plain language, then check whether it is clear.';
+  const clip = (t, n) => t.length > n ? t.slice(0, n) + ' …' : t;
+  const askLink = (u, c) => 'https://claude.ai/new?q=' + encodeURIComponent(TUTOR + '\n\nCourse unit ' + u.id + ': ' + u.title +
+    ' (lesson: ' + u.lessonTitle + ')\nUnit text: ' + clip(u.read.join(' '), 1400) + '\nFormula: ' + u.formula +
+    '\n\nQuestion: ' + c.q + '\nModel answer: ' + c.a + '\n\nMy question: why is this the answer?');
+  function el(parent, tag, cls, text) {
+    const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text;
+    parent.appendChild(e); return e;
+  }
+  function qBox(u, c, k) {
+    const q = document.createElement('div'); q.className = 'q';
+    el(q, 'div', 'qt', c.q);
+    const ans = el(q, 'div', 'ans', c.a); ans.hidden = true;
+    const row = el(q, 'div', 'row');
+    const show = el(row, 'button', null, 'Show answer');
+    const ok = el(row, 'button', 'ok', 'Got it'), again = el(row, 'button', 'again', 'Not yet');
+    const ask = el(row, 'a', 'btn', 'Ask Claude why ↗'); ask.href = askLink(u, c); ask.target = '_blank'; ask.rel = 'noopener';
+    ask.addEventListener('click', () => { store.set('asked.' + k.slice(4), Date.now()); renderAsked(); });
+    q.appendChild(noteBox(k.slice(4)));
+    const paint = () => { const v = store.get(k, null); ok.classList.toggle('on', v === 'ok'); again.classList.toggle('on', v === 'again'); };
+    show.onclick = () => { ans.hidden = !ans.hidden; show.textContent = ans.hidden ? 'Show answer' : 'Hide answer'; };
+    ok.onclick = () => { store.set(k, 'ok'); paint(); renderRevisit(); };
+    again.onclick = () => { store.set(k, 'again'); paint(); renderRevisit(); };
+    paint(); return q;
+  }
+  // Explanations she pastes back from Claude (any account, any device). Every save is its own synced key
+  // note.<unit>.<i>~<id> = {text, at, dev}, so saves on different devices never overwrite each other.
+  // Deleting leaves an empty value (so the deletion syncs too). The older single key note.<unit>.<i> still shows.
+  const device = (() => { const u = navigator.userAgent;
+    return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows PC' : /Mac/.test(u) ? 'Mac' : 'device'; })();
+  function notesFor(id) {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = (localStorage.key(i) || '').replace(/^pk\./, '');
+      if (k !== 'note.' + id && !k.startsWith('note.' + id + '~')) continue;
+      const v = store.get(k, '');
+      if (!v) continue;
+      out.push(typeof v === 'string' ? { k, text: v, at: ts[k] > 1 ? ts[k] : 0, dev: '' } : { k, text: v.text, at: v.at, dev: v.dev || '' });
+    }
+    return out.sort((x, y) => (x.at || 0) - (y.at || 0));
+  }
+  const stamp = n => [n.at ? new Date(n.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '', n.dev].filter(Boolean).join(' · ');
+  function noteBox(id) {
+    const box = document.createElement('div'); box.className = 'note';
+    const list = el(box, 'div');
+    const d = el(box, 'details'); const sm = el(d, 'summary', null, '');
+    const ta = el(d, 'textarea'); ta.placeholder = 'Paste Claude\'s explanation here (or your own notes)';
+    const row = el(d, 'div', 'row'); const sv = el(row, 'button', 'primary', 'Save');
+    const paint = () => {
+      list.textContent = '';
+      const ns = notesFor(id);
+      ns.forEach((n, j) => {
+        const s1 = el(list, 'div', 'saved');
+        el(s1, 'div', 'muted', 'Explanation ' + (j + 1) + (stamp(n) ? ' · ' + stamp(n) : ''));
+        el(s1, 'div', null, n.text);
+        const del = el(el(s1, 'div', 'row'), 'button', null, 'Delete');
+        del.onclick = () => { if (confirmDel(del)) { store.set(n.k, ''); paint(); renderAsked(); } };
+      });
+      sm.textContent = ns.length ? 'Add another explanation' : 'Save Claude\'s answer';
+    };
+    sv.onclick = () => {
+      const t = ta.value.trim(); if (!t) return;
+      const now = Date.now();
+      store.set('note.' + id + '~' + now.toString(36) + Math.random().toString(36).slice(2, 6), { text: t, at: now, dev: device });
+      ta.value = ''; d.open = false; paint(); renderAsked();
+    };
+    box.repaint = paint; paint(); return box;
+  }
+  // Two taps to delete, no browser dialog: first tap asks, second within 4 s deletes.
+  function confirmDel(btn) {
+    if (btn.dataset.armed) return true;
+    btn.dataset.armed = '1'; btn.textContent = 'Tap again to delete';
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Delete'; }, 4000);
+    return false;
+  }
+  function renderAsked() {
+    if (!man) return;
+    const ul = $('askedList'); ul.textContent = ''; const items = [];
+    for (const d of man.days) for (const u of d.units || []) u.checks.forEach((c, i) => {
+      const id = u.id + '.' + i, t = store.get('asked.' + id, 0), ns = notesFor(id);
+      const last = Math.max(t || 0, ...ns.map(n => n.at || 0));
+      if (t || ns.length) items.push({ d, c, t, ns, last });
+    });
+    items.sort((a, b) => b.last - a.last);
+    let total = 0;
+    for (const it of items) {
+      total += it.ns.length;
+      const li = el(ul, 'li');
+      el(li, 'div', 'muted', 'Day ' + it.d.n + (it.t ? ' · last asked ' + new Date(it.t).toLocaleDateString() : '') + (it.ns.length ? ' · ' + it.ns.length + ' saved' : ''));
+      el(li, 'div', 'nq', it.c.q);
+      if (!it.ns.length) el(li, 'div', 'muted', 'No explanation saved yet.');
+      it.ns.forEach((n, j) => { const x = el(li, 'div', 'saved'); el(x, 'div', 'muted', 'Explanation ' + (j + 1) + (stamp(n) ? ' · ' + stamp(n) : '')); el(x, 'div', 'nt', n.text); });
+      const b = el(el(li, 'div', 'row'), 'button', null, 'Open this day'); b.onclick = () => { select(it.d, false); showTab('today'); };
+    }
+    $('askedCount').textContent = items.length ? items.length + ' question' + (items.length > 1 ? 's' : '') + ', ' + total + ' saved explanation' + (total === 1 ? '' : 's') + ', newest first. They appear on all your devices.'
+      : 'Questions you open with “Ask Claude why” collect here. Paste Claude\'s answer under the question (“Save Claude\'s answer”) to keep it on all your devices; you can save as many as you like per question.';
+  }
+
+  // Bike session logs pasted from Claude (voice tutor); every paste is its own synced entry.
+  function renderLogs() {
+    const ul = $('logList'); ul.textContent = ''; const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = (localStorage.key(i) || '').replace(/^pk\./, '');
+      if (!k.startsWith('bike.')) continue;
+      const v = store.get(k, null); if (v && v.text) items.push({ k, ...v });
+    }
+    items.sort((a, b) => b.at - a.at);
+    for (const it of items) {
+      const li = el(ul, 'li');
+      el(li, 'div', 'muted', (it.day ? 'Day ' + it.day + ' · ' : '') + stamp(it));
+      const det = el(li, 'details'); el(det, 'summary', null, (it.text.split('\n').find(l => /^Topics:/.test(l)) || 'Session log').replace(/^Topics:\s*/, ''));
+      el(det, 'div', 'nt', it.text);
+      const row = el(li, 'div', 'row');
+      if (it.day) { const o = el(row, 'button', null, 'Open Day ' + it.day); o.onclick = () => { const d = man.days.find(x => x.n === it.day); if (d) { select(d, false); showTab('today'); } }; }
+      const del = el(row, 'button', null, 'Delete'); del.onclick = () => { if (confirmDel(del)) { store.set(it.k, ''); renderLogs(); } };
+    }
+    $('logCount').textContent = items.length ? items.length + ' saved, newest first.' : 'None yet. After a ride, type “session log” in the Claude chat and paste the result above.';
+  }
+  $('logSave').onclick = () => {
+    const t = $('logText').value.trim(); if (!t) return;
+    const m = t.match(/Day\s+(\d+)/i), now = Date.now();
+    store.set('bike.' + now.toString(36) + Math.random().toString(36).slice(2, 6), { text: t, at: now, dev: device, day: m ? +m[1] : null });
+    $('logText').value = ''; $('logAdd').open = false; renderLogs();
+  };
+
+  function renderToday() {
+    if (!cur) return;
+    $('tDay').textContent = 'Day ' + cur.n + ' of ' + man.days.length;
+    $('tTitle').textContent = cur.title;
+    $('tDone').textContent = isDone(cur.n) ? 'Done ✓' : 'Mark done';
+    const box = $('units'); box.textContent = '';
+    if (!cur.units || !cur.units.length) { el(box, 'p', 'muted', 'No reading for this day yet.'); return; }
+    for (const u of cur.units) {
+      const a = el(box, 'article', 'unit');
+      el(a, 'div', 'eyebrow', 'Lesson ' + u.lesson + ' · ' + u.lessonTitle + ' · unit ' + u.id);
+      el(a, 'h2', null, u.title);
+      for (const p of u.read) el(a, 'p', null, p);
+      const f = el(a, 'div', 'formula');
+      u.formula.split(';').forEach((x, i) => { if (i) f.appendChild(document.createElement('br')); f.appendChild(document.createTextNode(x.trim())); });
+      const ex = el(a, 'details'); el(ex, 'summary', null, 'Worked example'); el(ex, 'p', null, u.example);
+      el(a, 'h3', null, 'Check yourself');
+      u.checks.forEach((c, i) => a.appendChild(qBox(u, c, 'chk.' + u.id + '.' + i)));
+    }
+  }
+  const tStep = k => { const i = man.days.indexOf(cur) + k; if (man.days[i]) { select(man.days[i], false); window.scrollTo(0, 0); } };
+  $('tPrev').onclick = () => tStep(-1);
+  $('tNext').onclick = () => tStep(1);
+  $('tDone').onclick = () => markDone(!isDone(cur.n));
+
+  // ---- Questions marked "Not yet", across all days
+  function renderRevisit() {
+    if (!man) return;
+    const ul = $('revList'); ul.textContent = ''; let n = 0;
+    for (const d of man.days) for (const u of d.units || []) u.checks.forEach((c, i) => {
+      if (store.get('chk.' + u.id + '.' + i, null) !== 'again') return;
+      n++;
+      const li = el(ul, 'li');
+      const b = el(li, 'button', null, 'Day ' + d.n + ' · ' + c.q);
+      b.onclick = () => { select(d, false); showTab('today'); };
+    });
+    $('revCount').textContent = n ? n + ' question' + (n > 1 ? 's' : '') + ' marked “Not yet”. Tap one to go back to its day.' : 'Nothing marked “Not yet”. Questions you mark that way collect here.';
+  }
+
+  // ---- Lessons, read inside the app
+  function renderLessons() {
+    const ul = $('lessonList'); ul.textContent = '';
+    for (const l of man.lessons || []) { const li = el(ul, 'li'); const b = el(li, 'button', null, l.name); b.onclick = () => openLesson(l); }
+  }
+  async function openLesson(l) {
+    $('lStatus').textContent = 'Opening…';
+    try {
+      const html = new TextDecoder().decode(await open(l.id + '.bin'));
+      $('rTitle').textContent = l.name; $('rFrame').srcdoc = html; $('reader').hidden = false; $('lStatus').textContent = '';
+    } catch { $('lStatus').textContent = navigator.onLine === false ? 'Offline: open this lesson once while online.' : 'Could not open the lesson.'; }
+  }
+  $('rClose').onclick = () => { $('reader').hidden = true; $('rFrame').removeAttribute('srcdoc'); };
+
+  // ---- Sync controls
+  $('syncForm').addEventListener('submit', e => {
+    e.preventDefault(); const t = $('ghTok').value.trim(); if (!t) return;
+    store.set('ghToken', t); store.del('syncOff'); $('ghTok').value = ''; paintSync(); syncRun();
+  });
+  $('syncNow').onclick = () => syncRun();
+  $('syncOff').onclick = () => { store.set('syncOff', true); store.del('ghToken'); store.del('gistId'); store.del('lastSync'); paintSync(); };
+  document.addEventListener('visibilitychange', () => { if (store.get('ghToken', null)) syncRun(); });
+  window.addEventListener('pagehide', () => { if (store.get('ghToken', null)) syncRun(); });
+
+  // ---- One-time migration of progress saved before sync existed
+  (() => {
+    const old = store.get('done', null);
+    if (Array.isArray(old)) { old.forEach(n => store.set('done.' + n, true, 1)); store.del('done'); }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = (localStorage.key(i) || '').replace(/^pk\./, '');
+      if (SYNCED(k) && !ts[k]) ts[k] = 1;
+    }
+    try { localStorage.setItem('pk.ts', JSON.stringify(ts)); } catch {}
+  })();
+  paintSync();
+})();
+</script>
+</body>
+</html>
