@@ -238,7 +238,8 @@ ul.notes .nt { white-space: pre-wrap; font-size: .95rem; }
     </div>
     <ol class="days" id="days"></ol>
     <div class="row">
-      <button id="offline">Save the next 3 days for offline</button>
+      <button id="offlineAll">Save the whole course for offline</button>
+      <button id="offline">Only the next 3 days</button>
       <button id="forget">Forget passphrase on this device</button>
     </div>
     <div class="status" id="offStatus"></div>
@@ -350,6 +351,7 @@ ul.notes .nt { white-space: pre-wrap; font-size: .95rem; }
     renderLogs();
     paintSync();
     syncRun();
+    offlineState();
   }
 
   $('unlockForm').addEventListener('submit', async e => {
@@ -520,6 +522,44 @@ ul.notes .nt { white-space: pre-wrap; font-size: .95rem; }
     }
   }
 
+  // Whole course offline (her request 2026-12-30: iPad without internet). Everything is one
+  // encrypted file per episode, lesson and kit file; the service worker keeps each once fetched.
+  function allFiles() {
+    return [...man.days.map(d => ({ id: d.id, size: d.size || 0 })),
+            ...(man.lessons || []).map(l => ({ id: l.id, size: l.size || 0 })),
+            ...(man.kit || []).map(k => ({ id: k.id, size: k.size || 0 }))];
+  }
+  async function offlineState() {
+    if (!('caches' in window)) return;
+    const c = await caches.open('pkpd-v1'), files = allFiles();
+    let have = 0;
+    for (const f of files) if (await c.match(new URL('d/' + f.id + '.bin', location.href))) have++;
+    $('offStatus').textContent = have === files.length
+      ? 'The whole course is saved on this device: it works without internet.'
+      : have ? 'Saved for offline: ' + have + ' of ' + files.length + ' files.' : '';
+  }
+  $('offlineAll').onclick = async () => {
+    const b = $('offlineAll'), files = allFiles();
+    const mb = files.reduce((a, f) => a + f.size, 0) / 1e6;
+    b.disabled = true;
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
+    let done = 0, failed = 0;
+    for (const f of files) {
+      $('offStatus').textContent = 'Saving ' + (done + 1) + ' of ' + files.length + (mb ? ' (about ' + Math.round(mb) + ' MB in all)…' : '…');
+      try { const r = await fetch('d/' + f.id + '.bin'); if (!r.ok) throw 0; await r.arrayBuffer(); } catch { failed++; }
+      done++;
+    }
+    try {  // drop copies of files the course no longer uses
+      const c = await caches.open('pkpd-v1'), keep = new Set(files.map(f => f.id));
+      for (const req of await c.keys()) {
+        const m = new URL(req.url).pathname.match(/\/d\/([0-9a-f]{24})\.bin$/);
+        if (m && !keep.has(m[1])) await c.delete(req);
+      }
+    } catch {}
+    b.disabled = false;
+    if (failed) $('offStatus').textContent = failed + ' files could not be saved; check the connection and tap again.';
+    else await offlineState();
+  };
   $('offline').onclick = async () => {
     const i = Math.max(0, man.days.indexOf(cur));
     const next = man.days.slice(i, i + 3);
