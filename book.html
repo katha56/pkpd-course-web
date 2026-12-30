@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Book · PK/PD Course</title>
+<link rel="icon" href="icon.svg">
+<!-- Book reader (her request 2026-12-30: "open at the page where I am supposed to read", also on the work PC).
+     Link: book.html#d=<driveId>&i=<itemId>&p=<pdf page>&t=<title>. She signs in with her personal Microsoft
+     account (MSAL, scope Files.Read); the PDF is loaded from her own OneDrive through Microsoft Graph and drawn
+     with pdf.js at that page. Nothing is stored on any server; the hash never leaves the browser. -->
+<style>
+:root { --bg:#f4f6f3; --panel:#fff; --fg:#17201b; --muted:#5d6a62; --line:#d8dfd9; --accent:#1f7a55; --ink:#fff; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1512; --panel:#18211c; --fg:#e8efe9; --muted:#9aa89f; --line:#2a362f; --accent:#4cc38a; --ink:#06130c; color-scheme:dark; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+header { position:sticky; top:0; z-index:2; background:var(--panel); border-bottom:1px solid var(--line);
+  padding:8px 12px calc(8px) 12px; padding-top:max(8px, env(safe-area-inset-top)); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#title { font-weight:600; flex:1 1 200px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+button, input { font:inherit; color:inherit; }
+button { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+button.primary { background:var(--accent); color:var(--ink); border-color:var(--accent); }
+button:disabled { opacity:.45; cursor:default; }
+#pageBox { width:4.2em; text-align:center; padding:5px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+.nav { display:flex; gap:6px; align-items:center; }
+#status { padding:24px 16px; max-width:640px; margin:0 auto; }
+#status p { margin:.6em 0; }
+#pages { padding:12px 0 40px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+canvas { background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); max-width:calc(100vw - 16px); height:auto; }
+.muted { color:var(--muted); font-size:.9em; }
+</style>
+</head>
+<body>
+<header>
+  <div id="title">Book</div>
+  <div class="nav">
+    <button id="prev" title="Previous page (←)" disabled>‹</button>
+    <input id="pageBox" inputmode="numeric" aria-label="PDF page" disabled> <span class="muted" id="ofTotal"></span>
+    <button id="next" title="Next page (→)" disabled>›</button>
+    <button id="zoomOut" title="Smaller" disabled>−</button>
+    <button id="zoomIn" title="Larger" disabled>+</button>
+  </div>
+</header>
+<div id="status"><p>Opening…</p></div>
+<div id="pages"></div>
+
+<script src="vendor/msal-browser.min.js"></script>
+<script type="module">
+import * as pdfjsLib from './vendor/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
+
+const CLIENT_ID = '';           // filled in by build_web.mjs from web.json (public SPA id, not a secret)
+const SCOPES = ['Files.Read'];
+const $ = id => document.getElementById(id);
+const say = html => { $('status').hidden = false; $('status').innerHTML = html; };
+
+// The target book: from the hash, or (after the Microsoft sign-in round trip) from sessionStorage.
+function target() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('i')) {
+    const t = { d: h.get('d') || '', i: h.get('i'), p: +h.get('p') || 1, t: h.get('t') || 'Book' };
+    sessionStorage.setItem('bookTarget', JSON.stringify(t));
+    return t;
+  }
+  try { return JSON.parse(sessionStorage.getItem('bookTarget')); } catch { return null; }
+}
+
+let pdf = null, page = 1, zoom = +(localStorage.getItem('bookZoom') || 1), T = null;
+
+async function token(pca) {
+  const acct = pca.getActiveAccount() || pca.getAllAccounts()[0];
+  if (!acct) { await pca.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }); return null; }
+  pca.setActiveAccount(acct);
+  try { return (await pca.acquireTokenSilent({ scopes: SCOPES, account: acct })).accessToken; }
+  catch { await pca.acquireTokenRedirect({ scopes: SCOPES, account: acct }); return null; }
+}
+
+async function main() {
+  T = target();
+  if (!T) { say('<p>No book given. Open a book from a lesson’s ☁ OneDrive button.</p>'); return; }
+  document.title = T.t + ' · p. ' + T.p;
+  $('title').textContent = T.t;
+  if (!CLIENT_ID || CLIENT_ID.startsWith('__')) {
+    say('<p>The reader is not set up yet (no Microsoft app id).</p>'); return;
+  }
+  const pca = new msal.PublicClientApplication({
+    auth: { clientId: CLIENT_ID, authority: 'https://login.microsoftonline.com/consumers',
+            redirectUri: location.origin + location.pathname, navigateToLoginRequestUrl: false },
+    cache: { cacheLocation: 'localStorage' },
+  });
+  await pca.initialize();
+  const back = await pca.handleRedirectPromise().catch(e => { say('<p>Microsoft sign-in failed: ' + e.message + '</p>'); throw e; });
+  if (back && back.account) pca.setActiveAccount(back.account);
+  if (location.hash === '' && T) history.replaceState(null, '', location.pathname + '#' + new URLSearchParams(T));
+  say('<p>Signing in with your Microsoft account…</p>');
+  const tok = await token(pca);
+  if (!tok) return;  // redirecting to Microsoft
+  say('<p>Loading <strong>' + T.t.replace(/</g, '&lt;') + '</strong> from your OneDrive…</p>');
+  const base = T.d ? `https://graph.microsoft.com/v1.0/drives/${encodeURIComponent(T.d)}/items/` : 'https://graph.microsoft.com/v1.0/me/drive/items/';
+  const r = await fetch(base + encodeURIComponent(T.i), { headers: { Authorization: 'Bearer ' + tok } });
+  if (!r.ok) {
+    say(`<p>OneDrive did not give the book (error ${r.status}). Are you signed in with your <strong>personal</strong> Microsoft account?</p>
+         <p><button id="switch">Sign in with another account</button></p>`);
+    $('switch').onclick = () => pca.loginRedirect({ scopes: SCOPES, prompt: 'select_account' });
+    return;
+  }
+  const item = await r.json();
+  const url = item['@microsoft.graph.downloadUrl'];
+  if (!url) { say('<p>OneDrive gave no download address for this file.</p>'); return; }
+  if (item.name) $('title').textContent = T.t + ' — ' + item.name;
+  // Range requests: pdf.js fetches only the parts it needs, so a 70 MB book opens at page 500 quickly.
+  pdf = await pdfjsLib.getDocument({ url, disableAutoFetch: true, disableStream: true, rangeChunkSize: 262144 }).promise;
+  $('ofTotal').textContent = '/ ' + pdf.numPages;
+  for (const b of ['prev', 'next', 'zoomIn', 'zoomOut', 'pageBox']) $(b).disabled = false;
+  $('status').hidden = true;
+  await show(Math.min(Math.max(1, T.p), pdf.numPages));
+}
+
+let drawing = 0;
+async function show(n) {
+  page = n; const me = ++drawing;
+  $('pageBox').value = n;
+  $('prev').disabled = n <= 1; $('next').disabled = n >= pdf.numPages;
+  if (T) history.replaceState(null, '', location.pathname + '#' + new URLSearchParams({ ...T, p: n }));
+  const pg = await pdf.getPage(n);
+  if (me !== drawing) return;
+  const w = Math.min(window.innerWidth - 16, 1100) * zoom;
+  const vp1 = pg.getViewport({ scale: 1 });
+  const css = w / vp1.width, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const vp = pg.getViewport({ scale: css * dpr });
+  const c = document.createElement('canvas');
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  c.style.width = Math.floor(vp.width / dpr) + 'px';
+  await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  if (me !== drawing) return;
+  $('pages').replaceChildren(c);
+  window.scrollTo(0, 0);
+  if (n < pdf.numPages) pdf.getPage(n + 1);  // warm the next page
+}
+
+$('prev').onclick = () => page > 1 && show(page - 1);
+$('next').onclick = () => pdf && page < pdf.numPages && show(page + 1);
+$('pageBox').onchange = () => { const n = parseInt($('pageBox').value, 10); if (pdf && n >= 1 && n <= pdf.numPages) show(n); else $('pageBox').value = page; };
+$('zoomIn').onclick = () => { zoom = Math.min(3, zoom * 1.25); localStorage.setItem('bookZoom', zoom); show(page); };
+$('zoomOut').onclick = () => { zoom = Math.max(0.5, zoom / 1.25); localStorage.setItem('bookZoom', zoom); show(page); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') $('next').click();
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') $('prev').click();
+});
+let resizeT; window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => pdf && show(page), 250); });
+window.addEventListener('hashchange', () => { const h = new URLSearchParams(location.hash.slice(1)); const n = +h.get('p'); if (pdf && h.get('i') === T.i && n && n !== page) show(n); });
+
+main().catch(e => { if (!$('status').hidden && /failed/.test($('status').textContent)) return; say('<p>Could not open the book: ' + (e && e.message || e) + '</p>'); });
+</script>
+</body>
+</html>
