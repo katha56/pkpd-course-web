@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex">
 <title>Book · PK/PD Course</title>
 <link rel="icon" href="icon.svg">
-<!-- Book reader (her request 2026-12-30: "open at the page where I am supposed to read", also on the work PC).
-     Link: book.html#k=<file name in Koofr My documents/PKPD-Training>&p=<pdf page>&t=<title>. The book is loaded from
-     her own Koofr with a Koofr app password she types once per device (kept in this browser only), cached on the
-     device (Cache Storage) so it opens instantly and offline next time, and drawn with pdf.js at that page.
-     Microsoft Graph was the first plan, but registering an app needs an Azure subscription. -->
+<!-- Book reader (her request 2026-12-30: open the book at the page to read; books come from her OneDrive).
+     Link: book.html#b=<file name in PKPD-Course/Books>&p=<pdf page>&t=<title>. The first time on a device she picks the
+     books from OneDrive with the system file chooser (iOS Files → OneDrive → PKPD-Course → Books; on a PC the synced
+     OneDrive folder); they are kept on the device (Cache Storage) and drawn with vendored pdf.js at the page. No server,
+     no Microsoft app registration (that needs an Azure subscription), no sharing links. -->
 <style>
 :root { --bg:#f4f6f3; --panel:#fff; --fg:#17201b; --muted:#5d6a62; --line:#d8dfd9; --accent:#1f7a55; --ink:#fff; color-scheme:light; }
 @media (prefers-color-scheme: dark) { :root { --bg:#0f1512; --panel:#18211c; --fg:#e8efe9; --muted:#9aa89f; --line:#2a362f; --accent:#4cc38a; --ink:#06130c; color-scheme:dark; } }
@@ -34,6 +34,7 @@ canvas { background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); max-width:calc(1
 </head>
 <body>
 <header>
+  <button id="back" title="Back to the lesson" hidden>‹ Back</button>
   <div id="title">Book</div>
   <div class="nav">
     <button id="prev" title="Previous page (←)" disabled>‹</button>
@@ -44,13 +45,22 @@ canvas { background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); max-width:calc(1
   </div>
 </header>
 <div id="status"><p>Opening…</p></div>
-<form id="login" hidden style="max-width:420px;margin:0 auto;padding:0 16px">
-  <p><strong>Sign in to Koofr once on this device.</strong> Your books are read from your own Koofr.
-  Use an app password (Koofr → Preferences → Password → App passwords), not your main password.</p>
-  <p><label>Koofr e-mail<br><input id="kUser" type="email" autocomplete="username" style="width:100%;padding:8px"></label></p>
-  <p><label>App password<br><input id="kPass" type="password" autocomplete="current-password" style="width:100%;padding:8px"></label></p>
-  <p><button class="primary" type="submit">Open the book</button> <span class="muted" id="kMsg"></span></p>
-</form>
+<div id="pick" hidden style="max-width:520px;margin:0 auto;padding:0 16px">
+  <p><strong>Add your books to this device once.</strong> Tap the button, then go to
+  <em>OneDrive → PKPD-Course → Books</em> and select <strong>all</strong> the books (or just this one:
+  <span id="want"></span>). They stay on this device, so next time every book opens at its page, also offline.</p>
+  <p><label class="primary" style="display:inline-block;background:var(--accent);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer">
+    Choose books from OneDrive<input id="files" type="file" accept="application/pdf,.pdf" multiple hidden></label></p>
+  <p class="muted" id="pickMsg"></p>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <form id="login">
+    <p><strong>Or load the books from your Koofr automatically</strong> (sign in once on this device; use an app password:
+    Koofr → Preferences → Password → App passwords).</p>
+    <p><label>Koofr e-mail<br><input id="kUser" type="email" autocomplete="username" style="width:100%;padding:8px"></label></p>
+    <p><label>App password<br><input id="kPass" type="password" autocomplete="current-password" style="width:100%;padding:8px"></label></p>
+    <p><button class="primary" type="submit">Load from Koofr</button> <span class="muted" id="kMsg"></span></p>
+  </form>
+</div>
 <div id="pages"></div>
 
 <script type="module">
@@ -59,75 +69,86 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
 
 const $ = id => document.getElementById(id);
 const say = html => { $('status').hidden = false; $('status').innerHTML = html; };
-const API = 'https://app.koofr.net';
-const FOLDER = '/My documents/PKPD-Training/';
-
+const norm = n => (n || '').normalize('NFC').toLowerCase();
 function target() {
   const h = new URLSearchParams(location.hash.slice(1));
-  return h.get('k') ? { k: h.get('k'), p: +h.get('p') || 1, t: h.get('t') || h.get('k').replace(/\.pdf$/i, '') } : null;
+  return h.get('b') ? { b: h.get('b'), k: h.get('k') || h.get('b'), p: +h.get('p') || 1, t: h.get('t') || h.get('b').replace(/\.pdf$/i, '') } : null;
 }
 let pdf = null, page = 1, zoom = +(localStorage.getItem('bookZoom') || 1), T = null;
+const keyFor = name => new Request(location.origin + '/pkpd-book/' + encodeURIComponent(norm(name)));
 
+const API = 'https://app.koofr.net', FOLDER = '/My documents/PKPD-Training/';
 const auth = () => localStorage.getItem('koofrAuth');
-function askLogin(msg) {
-  say(msg ? '<p>' + msg + '</p>' : '');
-  $('login').hidden = false;
-  return new Promise(res => {
-    $('login').onsubmit = async e => {
-      e.preventDefault();
-      const a = 'Basic ' + btoa(unescape(encodeURIComponent($('kUser').value.trim() + ':' + $('kPass').value)));
-      $('kMsg').textContent = 'Checking…';
-      try {
-        const r = await fetch(API + '/api/v2/mounts', { headers: { Authorization: a } });
-        if (!r.ok) throw 0;
-        localStorage.setItem('koofrAuth', a);
-        $('login').hidden = true; $('kPass').value = ''; res();
-      } catch { $('kMsg').textContent = 'Koofr did not accept that e-mail and app password.'; }
-    };
-  });
-}
 async function mountId() {
   const m = localStorage.getItem('koofrMount');
   if (m) return m;
   const r = await fetch(API + '/api/v2/mounts', { headers: { Authorization: auth() } });
-  if (r.status === 401) return null;
+  if (!r.ok) return null;
   const j = await r.json();
   const id = (j.mounts.find(x => x.isPrimary) || j.mounts[0]).id;
   localStorage.setItem('koofrMount', id);
   return id;
 }
-
-// The book's bytes: from this device's cache, else downloaded once from Koofr (with progress) and cached.
-async function bookBytes() {
-  const key = new Request(location.origin + '/koofr-book/' + encodeURIComponent(T.k));
-  const cache = 'caches' in window ? await caches.open('pkpd-books') : null;
-  const hit = cache && await cache.match(key);
-  if (hit) return new Uint8Array(await hit.arrayBuffer());
+async function fromKoofr() {
+  const m = await mountId();
+  if (!m) { localStorage.removeItem('koofrAuth'); return null; }
+  say('<p>Loading <strong>' + T.t.replace(/</g, '&lt;') + '</strong> from your Koofr (once; next time it opens from this device)…</p><p class="muted" id="prog"></p>');
+  const r = await fetch(`${API}/content/api/v2/mounts/${m}/files/get?path=${encodeURIComponent(FOLDER + T.k)}`, { headers: { Authorization: auth() } });
+  if (r.status === 401) { localStorage.removeItem('koofrAuth'); return null; }
+  if (!r.ok) throw new Error(r.status === 404 ? 'this book is not in your Koofr PKPD-Training folder (' + T.k + ')' : 'Koofr error ' + r.status);
+  const total = +r.headers.get('content-length') || 0, parts = []; let got = 0;
+  const rd = r.body.getReader();
   for (;;) {
-    if (!auth()) await askLogin();
-    const m = await mountId();
-    if (!m) { localStorage.removeItem('koofrAuth'); await askLogin('Please sign in to Koofr again.'); continue; }
-    say('<p>Downloading <strong>' + T.t.replace(/</g, '&lt;') + '</strong> from your Koofr (once; next time it opens from this device)…</p><p class="muted" id="prog"></p>');
-    const url = `${API}/content/api/v2/mounts/${m}/files/get?path=${encodeURIComponent(FOLDER + T.k)}`;
-    const r = await fetch(url, { headers: { Authorization: auth() } });
-    if (r.status === 401) { localStorage.removeItem('koofrAuth'); await askLogin('Please sign in to Koofr again.'); continue; }
-    if (!r.ok) throw new Error(r.status === 404 ? 'this book is not in your Koofr PKPD-Training folder (' + T.k + ')' : 'Koofr error ' + r.status);
-    const total = +r.headers.get('content-length') || 0, parts = []; let got = 0;
-    const rd = r.body.getReader();
-    for (;;) {
-      const { done, value } = await rd.read(); if (done) break;
-      parts.push(value); got += value.length;
-      if ($('prog')) $('prog').textContent = Math.round(got / 1e6) + (total ? ' of ' + Math.round(total / 1e6) : '') + ' MB';
-    }
-    const bytes = new Uint8Array(got); let o = 0; for (const p of parts) { bytes.set(p, o); o += p.length; }
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
-    if (cache) await cache.put(key, new Response(bytes, { headers: { 'Content-Type': 'application/pdf' } })).catch(() => {});
-    return bytes;
+    const { done, value } = await rd.read(); if (done) break;
+    parts.push(value); got += value.length;
+    if ($('prog')) $('prog').textContent = Math.round(got / 1e6) + (total ? ' of ' + Math.round(total / 1e6) : '') + ' MB';
   }
+  const bytes = new Uint8Array(got); let o = 0; for (const p of parts) { bytes.set(p, o); o += p.length; }
+  return bytes;
+}
+
+// The book's bytes: kept on this device after the first time (from Koofr automatically, or picked from OneDrive).
+async function bookBytes() {
+  const cache = await caches.open('pkpd-books');
+  const keep = async buf => {
+    await cache.put(keyFor(T.b), new Response(buf, { headers: { 'Content-Type': 'application/pdf' } })).catch(() => {});
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
+    return buf;
+  };
+  const hit = await cache.match(keyFor(T.b));
+  if (hit) return new Uint8Array(await hit.arrayBuffer());
+  if (auth()) { const k = await fromKoofr(); if (k) return keep(k); }
+  $('want').textContent = T.b;
+  say(''); $('status').hidden = true; $('pick').hidden = false;
+  return new Promise((res, rej) => {
+    $('login').onsubmit = async e => {
+      e.preventDefault();
+      const a = 'Basic ' + btoa(unescape(encodeURIComponent($('kUser').value.trim() + ':' + $('kPass').value)));
+      $('kMsg').textContent = 'Checking…';
+      const ok = await fetch(API + '/api/v2/mounts', { headers: { Authorization: a } }).then(r => r.ok).catch(() => false);
+      if (!ok) { $('kMsg').textContent = 'Koofr did not accept that e-mail and app password.'; return; }
+      localStorage.setItem('koofrAuth', a); $('kPass').value = ''; $('pick').hidden = true;
+      try { const k = await fromKoofr(); if (k) res(await keep(k)); else rej(new Error('Koofr sign-in failed')); } catch (err) { rej(err); }
+    };
+    $('files').onchange = async () => {
+      const fs = [...$('files').files];
+      let mine = null, n = 0;
+      for (const f of fs) {
+        $('pickMsg').textContent = 'Saving ' + (++n) + ' of ' + fs.length + ': ' + f.name;
+        const buf = await f.arrayBuffer();
+        await cache.put(keyFor(f.name), new Response(buf, { headers: { 'Content-Type': 'application/pdf' } }));
+        if (norm(f.name) === norm(T.b) || norm(f.name) === norm(T.k)) mine = new Uint8Array(buf);
+      }
+      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
+      if (mine) { await keep(mine); $('pick').hidden = true; res(mine); }
+      else $('pickMsg').textContent = 'Saved ' + fs.length + ' books. This one (' + T.b + ') was not among them; choose it too.';
+    };
+  });
 }
 
 async function main() {
   T = target();
+  if (history.length > 1) { $('back').hidden = false; $('back').onclick = () => history.back(); }
   if (!T) { say('<p>No book given. Open a book from a lesson’s 📖 button.</p>'); return; }
   document.title = T.t + ' · p. ' + T.p;
   $('title').textContent = T.t;
@@ -172,7 +193,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') $('prev').click();
 });
 let resizeT; window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => pdf && show(page), 250); });
-window.addEventListener('hashchange', () => { const h = new URLSearchParams(location.hash.slice(1)); const n = +h.get('p'); if (pdf && h.get('k') !== T.k) location.reload(); else if (pdf && n && n !== page) show(n); });
+window.addEventListener('hashchange', () => { const h = new URLSearchParams(location.hash.slice(1)); const n = +h.get('p'); if (pdf && h.get('b') !== T.b) location.reload(); else if (pdf && n && n !== page) show(n); });
 
 main().catch(e => say('<p>Could not open the book: ' + (e && e.message || e) + '</p>'));
 </script>
