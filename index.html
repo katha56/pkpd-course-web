@@ -149,7 +149,7 @@ ul.notes .nt { white-space: pre-wrap; font-size: .95rem; }
         <li>On each device (both phones, work PC): paste the token here and tap Connect. Your progress is stored in one secret gist in your GitHub account; it holds only day numbers, positions and which questions you marked.</li>
       </ol>
       <form id="syncForm" class="row">
-        <input id="ghTok" type="password" autocomplete="off" placeholder="GitHub token (gist scope only)" aria-label="GitHub token">
+        <input id="ghTok" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="GitHub token (gist scope only)" aria-label="GitHub token">
         <button class="primary" type="submit">Connect</button>
       </form>
     </details>
@@ -760,7 +760,11 @@ ul.notes .nt { white-space: pre-wrap; font-size: .95rem; }
 
   // ---- Sync controls
   $('syncForm').addEventListener('submit', e => {
-    e.preventDefault(); const t = $('ghTok').value.trim(); if (!t) return;
+    e.preventDefault();
+    // Take the token out of whatever was pasted (a whole sentence, spaces, line breaks).
+    const raw = $('ghTok').value, m = raw.replace(/\s+/g, '').match(/gh[pousr]_[A-Za-z0-9]{30,}/i);
+    if (!m) { $('syncStatus').textContent = raw.trim() ? 'That is not the sync token: it starts with ghp_ and is 40 characters long. Paste it again.' : ''; return; }
+    const t = m[0].slice(0, 4).toLowerCase() + m[0].slice(4);
     store.set('ghToken', t); store.del('syncOff'); $('ghTok').value = ''; paintSync(); syncRun();
   });
   $('syncNow').onclick = () => syncRun();
